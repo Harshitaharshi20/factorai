@@ -1,0 +1,72 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_DATA_MONGODB_URI=mongodb://mongodb:27017/factorai
+    depends_on:
+      - mongodb
+    networks:
+      - factorai-net
+
+  nlp-service:
+    build:
+      context: ./ai-services/nlp-service
+    ports:
+      - "8001:8001"
+    networks:
+      - factorai-net
+
+  graph-service:
+    build:
+      context: ./ai-services/graph-service
+    ports:
+      - "8002:8002"
+    networks:
+      - factorai-net
+  frontend:
+  build:
+    context: ./frontend
+  ports:
+    - "3000:3000"
+  environment:
+    - NEXT_PUBLIC_API_URL=http://localhost:8080
+  depends_on:
+    - backend
+  networks:
+    - factorai-net
+
+  mongodb:
+    image: mongo:6.0
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+      - ./database/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
+    networks:
+      factorai-net:
+        driver: bridge
+
+  neo4j:
+    image: neo4j:5.5
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      - NEO4J_AUTH=neo4j/password
+    volumes:
+      - neo4j-data:/data
+    networks:
+      - factorai-net
+
+networks:
+  factorai-net:
+    driver: bridge
+
+volumes:
+  mongo-data:
+  neo4j-data:
